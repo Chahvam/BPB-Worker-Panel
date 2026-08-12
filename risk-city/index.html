@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Risk City — Earthquake Risk Serious Game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="tutorial" class="modal visible" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <p class="eyebrow">Educational Serious Game</p>
+      <h1>WELCOME TO RISK CITY</h1>
+      <p>You have <strong>$100M</strong>. Your city is exposed to a major earthquake.</p>
+      <p>Your mission: reduce earthquake risk as much as possible. You cannot protect everything. Choose wisely.</p>
+      <button id="startTutorial" class="primary">START</button>
+    </div>
+  </div>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1>RISK CITY</h1>
+        <p>Can You Reduce This City's Earthquake Risk?</p>
+      </div>
+      <div class="top-actions">
+        <button id="challengeBtn" class="ghost">CHALLENGE MODE</button>
+        <button id="resetBtn" class="ghost">RESET</button>
+        <div class="budget-pill">Budget <strong id="budgetText">$100M</strong></div>
+      </div>
+    </header>
+
+    <section class="game-grid">
+      <section class="map-card">
+        <div class="map-toolbar">
+          <div>
+            <span class="eyebrow">Scenario Seed</span>
+            <strong id="seedText">#00000</strong>
+          </div>
+          <div class="layers" id="layerControls"></div>
+        </div>
+        <div id="quakeBanner" class="quake-banner" aria-live="polite"></div>
+        <svg id="cityMap" viewBox="0 0 1000 760" role="img" aria-label="Interactive GIS style city map"></svg>
+      </section>
+
+      <aside class="side-panel">
+        <section class="panel-block status-block">
+          <p class="eyebrow">CITY STATUS</p>
+          <div class="risk-gauge"><span id="cityRisk">72</span><small>/100</small></div>
+          <div class="meter"><div id="riskMeter"></div></div>
+          <div class="mini-stats">
+            <span>Initial <b id="initialRiskText">72</b></span>
+            <span>Capacity <b id="capacityText">0.39</b></span>
+            <span id="targetText">Target: reduce risk</span>
+          </div>
+        </section>
+
+        <section class="panel-block district-block">
+          <p class="eyebrow">SELECTED DISTRICT</p>
+          <div id="districtDetails"></div>
+          <canvas id="radarChart" width="260" height="190"></canvas>
+        </section>
+
+        <section class="panel-block actions-block">
+          <p class="eyebrow">RISK REDUCTION ACTIONS</p>
+          <div id="actionsList"></div>
+          <button id="earthquakeBtn" class="danger">START EARTHQUAKE</button>
+        </section>
+      </aside>
+    </section>
+
+    <section class="timeline-card">
+      <div id="timeline" class="timeline"></div>
+    </section>
+
+    <section id="results" class="results hidden"></section>
+
+    <footer>
+      Educational simulation based on a synthetic urban dataset. Not intended for real-world earthquake prediction or engineering decision-making.
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
