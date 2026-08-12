@@ -1,35 +1,104 @@
-# Risk City — Can You Reduce This City's Earthquake Risk?
+# Risk City 0.5 — Decision Simulation Game
 
-Risk City is a browser-only educational serious game about urban earthquake risk reduction. Open `index.html` directly in a modern browser; no backend, Node.js, API key, or build step is required.
+Risk City is a browser-only educational serious game for learning earthquake risk management decisions. Open `risk-city/index.html` directly in a modern browser. There is no backend, Node.js requirement, API key, build step, or external dependency.
 
 ## How to run
 
 1. Open `risk-city/index.html` in Chrome, Firefox, Edge, or Safari.
-2. Click **START** in the tutorial.
-3. Select districts on the GIS-like map, switch layers, buy mitigation actions, then click **START EARTHQUAKE**.
+2. Click **START** in the 4-step tutorial.
+3. Select a district, choose a target, preview an action, apply or cancel, and then run an earthquake scenario.
 
-## Functional prototype features
+## Prototype 0.5 features
 
-- 25 synthetic districts arranged as an urban GIS map with polygons, roads, river, park, buildings, critical facilities, and heritage icons.
-- District click selection with risk, hazard, exposure, vulnerability dimensions, capacity, demographics, and a radar chart.
-- Layer controls for risk, hazard, exposure, buildings, roads, critical facilities, and heritage.
-- Budget trade-off system with six real mitigation actions totaling more than the available budget.
-- Live risk recalculation after every action.
-- Challenge mode: reduce city risk below 50 with only $60M.
-- Random scenario seed and three earthquake scenarios with different magnitude, PGA, duration, and damage multipliers.
-- Earthquake animation, impact calculation, score, educational strategy analysis, and reset/replay.
+- District-specific decisions: actions can target the selected district, all city, or the top 5 highest-risk districts.
+- Action preview: before spending money, the game shows cost, target, before/after district risk, before/after city risk, vulnerability changes, and expected benefit.
+- Diminishing returns: repeated use of the same action on the same target has reduced effect.
+- Decision log and undo: every applied decision is recorded and the latest decision can be undone with budget and indicators restored.
+- Weighted city risk: city risk is exposure-weighted, so high-exposure districts influence city risk more than low-exposure districts.
+- Real GIS layers: risk, hazard, exposure, buildings, road network, critical facilities, and heritage layers render different map information.
+- Road system: main roads, secondary roads, and emergency routes have vulnerability, importance, and blocked probability.
+- Critical facilities: hospital, fire station, emergency center, school, and police station include capacity, vulnerability, and importance.
+- Earthquake scenario selection: M6.5, M7.1, and M7.6 scenarios use different PGA, duration, and damage factor values.
+- Mission challenges: five challenge templates cover risk reduction, heritage protection, hospital continuity, economic loss, and balanced planning.
+- Save/load: game state is stored in `localStorage` and can be restored without any backend.
+- Compare strategies: save two strategy snapshots to compare risk, budget, decisions, and strategy type.
+- Scientific transparency panel: the **MODEL** button displays formulas and the synthetic-data warning.
 
 ## Risk model
 
-The model follows the conceptual educational structure:
+District risk is calculated from:
 
-`Risk = Hazard × Exposure × Vulnerability × (1 - Capacity)`
+`Risk_i = Hazard_i × Exposure_i × Vulnerability_i × (1 - Capacity_i)`
 
-All district indicators are normalized between 0 and 1 before the city score is displayed on a 0–100 scale. Vulnerability is decomposed into physical, economic, social, historical-cultural, and organizational dimensions. The weights are declared at the top of `app.js` so future versions can replace them with AHP, Delphi, PCA, Random Forest outputs, or thesis-specific weights.
+Raw risk is normalized with a transparent educational normalization:
 
-## Future development
+`RiskScore_i = 100 × (Risk_i - RiskMin) / (RiskMax - RiskMin)`
 
-The current dataset is synthetic and stored as JavaScript objects. Future versions can replace the generated districts with GeoJSON, Shapefile-derived polygons, real population/building inventories, PGA fields, lifeline data, and urban heritage indicators for Shahr-e Rey or other cities.
+The current prototype uses `RiskMin = 0` and `RiskMax = 0.34`, declared in `RISK_NORMALIZATION` in `app.js`. This removes the older hard-coded `/0.42` scaling.
+
+City risk is not a simple average. It is exposure-weighted:
+
+`CityRisk = Σ(RiskScore_i × Exposure_i) / Σ(Exposure_i)`
+
+## Vulnerability model
+
+Overall vulnerability is:
+
+`V = 0.40 Physical + 0.20 Economic + 0.15 Social + 0.15 Historical-Cultural + 0.10 Organizational`
+
+Submodels:
+
+- Physical = building, access, infrastructure, environment.
+- Economic = economic assets, business, income.
+- Social = population, elderly, preparedness, dependency.
+- Historical-cultural = heritage, historic buildings, cultural value.
+- Organizational = emergency management, response, communication.
+
+All weights are editable at the top of `app.js`.
+
+## Exposure model
+
+Exposure is built from real district fields in the synthetic dataset:
+
+- `population`
+- `buildingCount`
+- `buildingValue`
+- `economicExposure`
+- `criticalFacilities`
+- `heritageAssets`
+
+The current exposure formula combines normalized population, buildings, economic exposure, and critical facilities.
+
+## Capacity model
+
+Capacity combines:
+
+- emergency capacity
+- infrastructure capacity
+- social capacity
+- communication capacity
+- institutional capacity
+
+All values are clamped to `0 ≤ value ≤ 1` after actions.
+
+## Actions
+
+Actions have different selected/top-5/all-city costs and different effects:
+
+- Building Retrofit: lowers building vulnerability.
+- Emergency Road Improvement: lowers access/infrastructure vulnerability, raises infrastructure capacity, and lowers road blocked probability.
+- Critical Facility Protection: lowers critical/facility vulnerability and raises emergency capacity.
+- Heritage Protection: lowers heritage and historic-building vulnerability.
+- Community Preparedness: lowers social vulnerability and raises social capacity.
+- Emergency Communication: raises communication capacity and lowers organizational vulnerability.
+
+## Scoring
+
+Score is normalized from five components:
+
+`Score = 0.40 RiskReduction + 0.20 CapacityImprovement + 0.15 HeritageProtection + 0.15 EconomicProtection + 0.10 SocialProtection`
+
+The result also classifies the strategy as Structural Strategist, Resilience Strategist, Heritage Protector, Balanced Planner, or Risky Planner.
 
 ## Disclaimer
 

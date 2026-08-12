@@ -3,38 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Risk City — Earthquake Risk Serious Game</title>
+  <title>Risk City 0.5 — Decision Simulation Game</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="tutorial" class="modal visible" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <p class="eyebrow">Educational Serious Game</p>
+    <div class="modal-card tutorial-card">
+      <p class="eyebrow">Prototype 0.5 · Synthetic educational simulation</p>
       <h1>WELCOME TO RISK CITY</h1>
-      <p>You have <strong>$100M</strong>. Your city is exposed to a major earthquake.</p>
-      <p>Your mission: reduce earthquake risk as much as possible. You cannot protect everything. Choose wisely.</p>
+      <ol class="tutorial-steps">
+        <li><b>Step 1:</b> Select a district on the GIS map.</li>
+        <li><b>Step 2:</b> Inspect hazard, exposure, vulnerability and capacity.</li>
+        <li><b>Step 3:</b> Preview decisions before spending limited budget.</li>
+        <li><b>Step 4:</b> Run an earthquake and learn from the consequences.</li>
+      </ol>
+      <p>You cannot protect everything. Choose wisely.</p>
       <button id="startTutorial" class="primary">START</button>
+    </div>
+  </div>
+
+  <div id="modelModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-card model-card">
+      <p class="eyebrow">Scientific transparency</p>
+      <h2>RISK MODEL</h2>
+      <pre>Riskᵢ = Hazardᵢ × Exposureᵢ × Vulnerabilityᵢ × (1 − Capacityᵢ)
+RiskScoreᵢ = 100 × (Riskᵢ − RiskMin) / (RiskMax − RiskMin)
+CityRisk = Σ(RiskScoreᵢ × Exposureᵢ) / Σ(Exposureᵢ)
+
+V = 0.40 Physical + 0.20 Economic + 0.15 Social
+  + 0.15 Historical-Cultural + 0.10 Organizational
+
+Exposure = 0.40 Population + 0.25 Buildings
+         + 0.20 Economic + 0.15 Critical Facilities
+
+Capacity = 0.30 Emergency + 0.25 Infrastructure + 0.20 Social
+         + 0.15 Communication + 0.10 Institutional</pre>
+      <p class="warning">All current city data are synthetic and designed for educational simulation.</p>
+      <button id="closeModel" class="primary">CLOSE</button>
     </div>
   </div>
 
   <main class="app-shell">
     <header class="topbar">
       <div>
-        <h1>RISK CITY</h1>
+        <h1>RISK CITY <span>0.5</span></h1>
         <p>Can You Reduce This City's Earthquake Risk?</p>
       </div>
       <div class="top-actions">
+        <button id="modelBtn" class="ghost">MODEL</button>
         <button id="challengeBtn" class="ghost">CHALLENGE MODE</button>
-        <button id="resetBtn" class="ghost">RESET</button>
-        <div class="budget-pill">Budget <strong id="budgetText">$100M</strong></div>
+        <button id="saveBtn" class="ghost">SAVE GAME</button>
+        <button id="loadBtn" class="ghost">LOAD GAME</button>
+        <button id="sameCityBtn" class="ghost">SAME CITY</button>
+        <button id="newCityBtn" class="ghost">NEW CITY</button>
+        <div class="budget-pill">Budget <strong id="budgetText">$100M</strong><em id="budgetDelta"></em></div>
       </div>
     </header>
 
     <section class="game-grid">
-      <section class="map-card">
+      <section class="map-card" id="mapCard">
         <div class="map-toolbar">
           <div>
-            <span class="eyebrow">Scenario Seed</span>
+            <span class="eyebrow">City Seed</span>
             <strong id="seedText">#00000</strong>
           </div>
           <div class="layers" id="layerControls"></div>
@@ -44,33 +74,51 @@
       </section>
 
       <aside class="side-panel">
-        <section class="panel-block status-block">
+        <section class="panel-block status-block" id="statusPanel">
           <p class="eyebrow">CITY STATUS</p>
-          <div class="risk-gauge"><span id="cityRisk">72</span><small>/100</small></div>
+          <div class="risk-gauge"><span id="cityRisk">0</span><small>/100</small><em id="riskDelta"></em></div>
           <div class="meter"><div id="riskMeter"></div></div>
-          <div class="mini-stats">
-            <span>Initial <b id="initialRiskText">72</b></span>
-            <span>Capacity <b id="capacityText">0.39</b></span>
-            <span id="targetText">Target: reduce risk</span>
-          </div>
+          <div class="mini-stats" id="criticalStats"></div>
         </section>
 
-        <section class="panel-block district-block">
+        <section class="panel-block mission-block">
+          <p class="eyebrow">MISSION</p>
+          <select id="challengeSelect"></select>
+          <div id="missionText"></div>
+        </section>
+
+        <section class="panel-block district-block" id="districtPanel">
           <p class="eyebrow">SELECTED DISTRICT</p>
           <div id="districtDetails"></div>
-          <canvas id="radarChart" width="260" height="190"></canvas>
+          <canvas id="radarChart" width="300" height="200"></canvas>
         </section>
 
-        <section class="panel-block actions-block">
-          <p class="eyebrow">RISK REDUCTION ACTIONS</p>
+        <section class="panel-block actions-block" id="actionsPanel">
+          <p class="eyebrow">DECISION ENGINE</p>
+          <label class="field-label">Target</label>
+          <select id="targetSelect">
+            <option value="selected">Selected District</option>
+            <option value="top5">Top 5 High-Risk Districts</option>
+            <option value="all">All City</option>
+          </select>
           <div id="actionsList"></div>
+          <div id="previewPanel" class="preview hidden"></div>
+          <button id="undoBtn" class="ghost full">UNDO LAST DECISION</button>
+        </section>
+
+        <section class="panel-block scenario-block">
+          <p class="eyebrow">EARTHQUAKE SCENARIO</p>
+          <select id="scenarioSelect"></select>
+          <div id="scenarioDetails"></div>
           <button id="earthquakeBtn" class="danger">START EARTHQUAKE</button>
         </section>
       </aside>
     </section>
 
-    <section class="timeline-card">
-      <div id="timeline" class="timeline"></div>
+    <section class="bottom-grid">
+      <section class="timeline-card"><div id="timeline" class="timeline"></div></section>
+      <section class="panel-block log-block"><p class="eyebrow">DECISION LOG</p><ol id="decisionLog"></ol></section>
+      <section class="panel-block compare-block"><p class="eyebrow">COMPARE STRATEGIES</p><button id="compareBtn" class="ghost full">SAVE CURRENT STRATEGY SNAPSHOT</button><div id="comparePanel"></div></section>
     </section>
 
     <section id="results" class="results hidden"></section>
