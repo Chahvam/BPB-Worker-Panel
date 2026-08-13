@@ -1,105 +1,125 @@
-# Risk City 0.5 — Decision Simulation Game
+# Risk City 0.6 — Urban GIS Decision Simulation
 
-Risk City is a browser-only educational serious game for learning earthquake risk management decisions. Open `risk-city/index.html` directly in a modern browser. There is no backend, Node.js requirement, API key, build step, or external dependency.
+Risk City is a browser-only educational serious game for earthquake risk management in a synthetic urban fabric. Open `risk-city/index.html` directly in a modern browser. No backend, Node.js install, API key, build step, or external dependency is required.
 
-## How to run
+## 1. How to run
 
 1. Open `risk-city/index.html` in Chrome, Firefox, Edge, or Safari.
-2. Click **START** in the 4-step tutorial.
-3. Select a district, choose a target, preview an action, apply or cancel, and then run an earthquake scenario.
+2. Click **START** in the tutorial.
+3. Use the map controls to zoom/pan, read the legend, select a district, configure risk, preview decisions, apply actions, and start an earthquake scenario.
 
-## Prototype 0.5 features
+## 2. Game mechanics
 
-- District-specific decisions: actions can target the selected district, all city, or the top 5 highest-risk districts.
-- Action preview: before spending money, the game shows cost, target, before/after district risk, before/after city risk, vulnerability changes, and expected benefit.
-- Diminishing returns: repeated use of the same action on the same target has reduced effect.
-- Decision log and undo: every applied decision is recorded and the latest decision can be undone with budget and indicators restored.
-- Weighted city risk: city risk is exposure-weighted, so high-exposure districts influence city risk more than low-exposure districts.
-- Real GIS layers: risk, hazard, exposure, buildings, road network, critical facilities, and heritage layers render different map information.
-- Road system: main roads, secondary roads, and emergency routes have vulnerability, importance, and blocked probability.
-- Critical facilities: hospital, fire station, emergency center, school, and police station include capacity, vulnerability, and importance.
-- Earthquake scenario selection: M6.5, M7.1, and M7.6 scenarios use different PGA, duration, and damage factor values.
-- Mission challenges: five challenge templates cover risk reduction, heritage protection, hospital continuity, economic loss, and balanced planning.
-- Save/load: game state is stored in `localStorage` and can be restored without any backend.
-- Compare strategies: save two strategy snapshots to compare risk, budget, decisions, and strategy type.
-- Scientific transparency panel: the **MODEL** button displays formulas and the synthetic-data warning.
+Prototype 0.6 keeps the 0.5 decision engine and adds a more realistic GIS workflow:
 
-## Risk model
+- Select a district on the map.
+- Inspect hazard, exposure, vulnerability, capacity, blocks, buildings, facilities, and heritage assets.
+- Choose target scope: selected district, top 5 high-risk districts, or all city.
+- Preview risk and vulnerability changes before applying an action.
+- Apply decisions with limited budget and diminishing returns.
+- Undo the latest decision, save/load state, compare strategy snapshots, and run earthquake scenarios.
 
-District risk is calculated from:
+## 3. Risk model
+
+Model-based district risk uses:
 
 `Risk_i = Hazard_i × Exposure_i × Vulnerability_i × (1 - Capacity_i)`
 
-Raw risk is normalized with a transparent educational normalization:
+Raw risk is normalized using the synthetic educational range in `RISK_NORMALIZATION`:
 
 `RiskScore_i = 100 × (Risk_i - RiskMin) / (RiskMax - RiskMin)`
 
-The current prototype uses `RiskMin = 0` and `RiskMax = 0.34`, declared in `RISK_NORMALIZATION` in `app.js`. This removes the older hard-coded `/0.42` scaling.
-
-City risk is not a simple average. It is exposure-weighted:
+City risk remains exposure-weighted:
 
 `CityRisk = Σ(RiskScore_i × Exposure_i) / Σ(Exposure_i)`
 
-## Vulnerability model
+This is a synthetic educational risk score, not a real engineering or earthquake prediction index.
 
-Overall vulnerability is:
+## 4. User-defined risk
 
-`V = 0.40 Physical + 0.20 Economic + 0.15 Social + 0.15 Historical-Cultural + 0.10 Organizational`
+The **Initial Risk Configuration** panel supports **User Defined** mode. In this mode, user-entered district risks override model-derived district risk values. The city risk is still calculated with the exposure-weighted formula, so changing D13 or any other district changes the city score according to district exposure.
 
-Submodels:
+A city risk slider and numeric input are provided. District-level sliders and numeric inputs are linked so the same value is used by the map, district panel, decision preview, save/load, and earthquake simulation.
 
-- Physical = building, access, infrastructure, environment.
-- Economic = economic assets, business, income.
-- Social = population, elderly, preparedness, dependency.
-- Historical-cultural = heritage, historic buildings, cultural value.
-- Organizational = emergency management, response, communication.
+## 5. Hybrid risk
 
-All weights are editable at the top of `app.js`.
+Hybrid mode lets the user set weights for hazard, exposure, vulnerability, and capacity. Weights must sum to `1.00`. If the sum is invalid, the UI displays an invalid-weight warning and falls back safely without showing `NaN` values.
 
-## Exposure model
+## 6. Map layers
 
-Exposure is built from real district fields in the synthetic dataset:
+Layers are now overlays, not mutually exclusive radio buttons. The base map stays visible while the user toggles:
 
-- `population`
-- `buildingCount`
-- `buildingValue`
-- `economicExposure`
-- `criticalFacilities`
-- `heritageAssets`
+- Risk
+- Hazard
+- Exposure
+- Buildings
+- Roads
+- Critical Facilities
+- Heritage
 
-The current exposure formula combines normalized population, buildings, economic exposure, and critical facilities.
+Risk, roads, facilities, and heritage can be viewed together.
 
-## Capacity model
+## 7. Legend
 
-Capacity combines:
+A dynamic map legend explains the active cartography:
 
-- emergency capacity
-- infrastructure capacity
-- social capacity
-- communication capacity
-- institutional capacity
+- Risk / hazard / exposure color classes
+- Building typologies
+- Road hierarchy
+- Facilities
+- Heritage buildings
+- District boundaries
+- River and parks
 
-All values are clamped to `0 ≤ value ≤ 1` after actions.
+The legend updates when layer combinations change.
 
-## Actions
+## 8. Building model
 
-Actions have different selected/top-5/all-city costs and different effects:
+Each district contains synthetic urban blocks and individual building objects with:
 
-- Building Retrofit: lowers building vulnerability.
-- Emergency Road Improvement: lowers access/infrastructure vulnerability, raises infrastructure capacity, and lowers road blocked probability.
-- Critical Facility Protection: lowers critical/facility vulnerability and raises emergency capacity.
-- Heritage Protection: lowers heritage and historic-building vulnerability.
-- Community Preparedness: lowers social vulnerability and raises social capacity.
-- Emergency Communication: raises communication capacity and lowers organizational vulnerability.
+- `id`
+- `districtId`
+- `blockId`
+- `x`, `y`, `width`, `height`
+- `floors`
+- `age`
+- `structuralType`
+- `vulnerability`
+- `heritage`
+- `critical`
+- `typology`
 
-## Scoring
+Typologies include Low-rise, Mid-rise, High-rise, Historic, and Critical. The SVG renderer uses level-of-detail behavior so low zoom shows fewer buildings and high zoom shows more detail.
 
-Score is normalized from five components:
+## 9. Road model
 
-`Score = 0.40 RiskReduction + 0.20 CapacityImprovement + 0.15 HeritageProtection + 0.15 EconomicProtection + 0.10 SocialProtection`
+The road network includes primary roads, main roads, secondary roads, local streets, and emergency routes. Roads have vulnerability, importance, blocked probability, and post-earthquake blocked state. Blocked roads become red and receive a map marker after the earthquake simulation.
+
+## 10. Earthquake model
+
+Scenario selection includes:
+
+- Scenario A: M6.5, PGA 0.25g, 12s, damage factor 0.65.
+- Scenario B: M7.1, PGA 0.38g, 18s, damage factor 1.00.
+- Scenario C: M7.6, PGA 0.51g, 27s, damage factor 1.40.
+
+Population impact, economic loss, heritage loss, hospital impact, building damage, and blocked roads are calculated from hazard, exposure, vulnerability, capacity, and scenario damage factor.
+
+## 11. Scoring
+
+Score combines normalized risk reduction, capacity improvement, heritage protection, economic protection, and social protection:
+
+`Score = 0.40R + 0.20C + 0.15H + 0.15E + 0.10S`
 
 The result also classifies the strategy as Structural Strategist, Resilience Strategist, Heritage Protector, Balanced Planner, or Risky Planner.
 
-## Disclaimer
+## 12. Save/Load
 
-Educational simulation based on a synthetic urban dataset. Not intended for real-world earthquake prediction or engineering decision-making.
+Save/load uses `localStorage`. It stores the full game state, including city seed, generated blocks/buildings, budget, decisions, risk source, user-defined district risks, hybrid weights, scenario, map view, and comparison snapshots.
+
+## 13. Known limitations
+
+- Data are synthetic educational data.
+- The map is SVG-based and uses generated rectangular districts rather than imported GeoJSON.
+- Building counts are represented through level-of-detail sample buildings rather than one SVG element per real estimated building.
+- The model is designed for learning decision trade-offs, not for real-world earthquake prediction or engineering decision-making.
